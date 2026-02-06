@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classifica els Verbs - Català A1</title>
+    <style>
+        :root {
+            --primary: #d1e9ff; /* Blau pastís */
+            --secondary: #fdfaf5; /* Crema suau */
+            --accent: #5d9cec;
+            --correct: #a2d149;
+            --error: #f06e6e;
+            --text: #4a4a4a;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            background-color: var(--secondary); 
+            color: var(--text);
+            text-align: center; margin: 0; padding: 20px; 
+        }
+        
+        /* Pantalles d'interfície */
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--secondary); 
+            display: flex; flex-direction: column; align-items: center; 
+            justify-content: center; z-index: 100;
+        }
+        .quadre {
+            background: white; padding: 30px; border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05); max-width: 450px;
+            border: 1px solid #eee;
+        }
+        .imatge-benvinguda {
+            max-width: 100%; height: auto; max-height: 200px;
+            margin-bottom: 20px; border-radius: 12px;
+        }
+
+        button {
+            background-color: var(--accent); color: white; border: none;
+            padding: 12px 35px; font-size: 1.1em; border-radius: 25px;
+            cursor: pointer; transition: background 0.3s;
+        }
+        button:hover { background-color: #4a89dc; }
+
+        /* Estructura del joc */
+        .capses-container { display: flex; justify-content: center; gap: 20px; margin: 25px 0; }
+        .capsa { 
+            width: 200px; min-height: 220px; background: #fff; 
+            border: 2px solid var(--primary); border-radius: 15px; padding: 10px;
+        }
+        .capsa h2 { font-size: 1.1em; color: var(--accent); margin-top: 0; }
+        .capsa.hover { background-color: #f0f7ff; border-color: var(--accent); }
+
+        .verbs-container { 
+            display: flex; flex-wrap: wrap; justify-content: center; 
+            gap: 10px; padding: 20px; min-height: 100px;
+            background: rgba(255,255,255,0.6); border-radius: 15px;
+        }
+        .verb { 
+            padding: 10px 20px; background: white; color: var(--text); 
+            border: 1px solid var(--primary); border-radius: 8px; 
+            cursor: grab; font-weight: 500;
+        }
+        .verb.correcte { background: var(--correct); color: white; border-color: var(--correct); cursor: default; }
+
+        #feedback { height: 30px; margin: 15px 0; font-weight: bold; font-size: 1.2em; }
+        .puntuacio { color: #888; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+
+    <div id="pantalla-inici" class="overlay">
+        <div class="quadre">
+            <img src="imatge.jpg" alt="Benvinguda" class="imatge-benvinguda" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3429/3429149.png'">
+            <h2>Hola! Practiquem els verbs?</h2>
+            <p>Arrossega els verbs de la part inferior cap a la seva capsa correcta segons la conjugació.</p>
+            <button onclick="comencar()">Comença</button>
+        </div>
+    </div>
+
+    <div id="pantalla-final" class="overlay" style="display: none;">
+        <div class="quadre">
+            <h2>Excel·lent! 🎉</h2>
+            <p id="resum"></p>
+            <p id="errors-compte" style="color: var(--error);"></p>
+            <button onclick="location.reload()">Torna a intentar-ho</button>
+        </div>
+    </div>
+
+    <h1>Classificació de verbs</h1>
+    <div class="puntuacio">Completat: <span id="encerts">0</span> / 15</div>
+
+    <div class="capses-container">
+        <div class="capsa" id="1" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="clearHover(event)">
+            <h2>1a (-ar)</h2>
+        </div>
+        <div class="capsa" id="2" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="clearHover(event)">
+            <h2>2a (-er / -re)</h2>
+        </div>
+        <div class="capsa" id="3" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="clearHover(event)">
+            <h2>3a (-ir)</h2>
+        </div>
+    </div>
+
+    <div id="feedback"></div>
+
+    <div class="verbs-container" id="zona-verbs"></div>
+
+    <script>
+        let nErrors = 0;
+        let nEncerts = 0;
+
+        const verbs = [
+            {t: "Bailar", c: "1"}, {t: "Parlar", c: "1"}, {t: "Menjar", c: "1"}, {t: "Cantar", c: "1"}, {t: "Mirar", c: "1"},
+            {t: "Prendre", c: "2"}, {t: "Vendre", c: "2"}, {t: "Entendre", c: "2"}, {t: "Beure", c: "2"}, {t: "Perdre", c: "2"},
+            {t: "Dormir", c: "3"}, {t: "Sentir", c: "3"}, {t: "Llegir", c: "3"}, {t: "Venir", c: "3"}, {t: "Sortir", c: "3"}
+        ];
+
+        function comencar() { document.getElementById('pantalla-inici').style.display = 'none'; }
+
+        // Barrejar i mostrar verbs
+        const zona = document.getElementById('zona-verbs');
+        verbs.sort(() => Math.random() - 0.5).forEach((v, i) => {
+            let d = document.createElement('div');
+            d.className = 'verb';
+            d.draggable = true;
+            d.innerText = v.t;
+            d.id = 'v' + i;
+            d.dataset.c = v.c;
+            d.ondragstart = (e) => e.dataTransfer.setData("text", e.target.id);
+            zona.appendChild(d);
+        });
+
+        function allowDrop(e) { e.preventDefault(); e.currentTarget.classList.add('hover'); }
+        function clearHover(e) { e.currentTarget.classList.remove('hover'); }
+
+        function drop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('hover');
+            let id = e.dataTransfer.getData("text");
+            let el = document.getElementById(id);
+            let f = document.getElementById('feedback');
+
+            if (el.dataset.c === e.currentTarget.id) {
+                e.currentTarget.appendChild(el);
+                el.draggable = false;
+                el.classList.add('correcte');
+                nEncerts++;
+                document.getElementById('encerts').innerText = nEncerts;
+                f.innerHTML = "<span style='color: var(--correct)'>Molt bé!</span>";
+                if (nEncerts === 15) final();
+            } else {
+                nErrors++;
+                f.innerHTML = "<span style='color: var(--error)'>Torna-ho a provar</span>";
+                setTimeout(() => f.innerHTML = "", 1000);
+            }
+        }
+
+        function final() {
+            setTimeout(() => {
+                document.getElementById('pantalla-final').style.display = 'flex';
+                document.getElementById('resum').innerText = "Has completat l'exercici.";
+                document.getElementById('errors-compte').innerText = nErrors > 0 ? `Errors comesos: ${nErrors}` : "Perfecte! Cap error.";
+            }, 500);
+        }
+    </script>
+</body>
+</html>
